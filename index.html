@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Finance App Prototype</title>
+  <style>
+    body {margin:0;font-family:Arial,sans-serif;background:#f9fafc;color:#222;}
+    header {background:#0055cc;color:#fff;padding:1rem;text-align:center;}
+    .screen {display:none;padding:1rem;max-width:600px;margin:auto;}
+    .active {display:block;}
+    h2 {color:#0055cc;}
+    input,button {padding:0.6rem;margin:0.4rem 0;width:100%;border:1px solid #ccc;border-radius:6px;}
+    button {background:#0055cc;color:#fff;border:none;cursor:pointer;}
+    button:hover {background:#003d99;}
+    .card {background:#fff;padding:1rem;margin:0.5rem 0;border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,0.1);}
+    nav {position:fixed;bottom:0;left:0;right:0;display:flex;background:#eee;border-top:1px solid #ccc;}
+    nav button {flex:1;background:none;color:#333;padding:1rem;border-radius:0;border:none;}
+  </style>
+</head>
+<body>
+  <header><h1>Student Finance Prototype</h1></header>
+
+  <!-- Home -->
+  <div id="home" class="screen active">
+    <h2>Dashboard</h2>
+    <div class="card">
+      <p><b>Wallet Balance:</b> ₹<span id="walletBalance">0</span></p>
+      <p><b>Total Expenses:</b> ₹<span id="totalExpenses">0</span></p>
+    </div>
+    <button onclick="showScreen('expenses')">Go to Expense Tracker</button>
+  </div>
+
+  <!-- Expenses -->
+  <div id="expenses" class="screen">
+    <h2>Expense Tracker</h2>
+    <input type="text" id="expenseName" placeholder="Expense Name">
+    <input type="number" id="expenseAmount" placeholder="Amount">
+    <button onclick="addExpense()">Add Expense</button>
+    <div id="expenseList"></div>
+    <p><b>Total:</b> ₹<span id="expenseTotal">0</span></p>
+  </div>
+
+  <!-- Bill Split -->
+  <div id="split" class="screen">
+    <h2>Bill Splitting</h2>
+    <input type="number" id="billAmount" placeholder="Total Bill Amount">
+    <input type="number" id="numPeople" placeholder="Number of People">
+    <button onclick="splitBill()">Split Bill</button>
+    <div id="splitResult"></div>
+  </div>
+
+  <!-- Savings -->
+  <div id="savings" class="screen">
+    <h2>Savings Nudges</h2>
+    <div id="savingsTips"></div>
+  </div>
+
+  <!-- Navigation -->
+  <nav>
+    <button onclick="showScreen('home')">🏠 Home</button>
+    <button onclick="showScreen('expenses')">💰 Expenses</button>
+    <button onclick="showScreen('split')">👥 Split</button>
+    <button onclick="showScreen('savings')">💡 Savings</button>
+  </nav>
+
+  <script>
+    let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+    let walletBalance = parseInt(localStorage.getItem("walletBalance")) || 5000;
+
+    function showScreen(id){
+      document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      updateDashboard();
+    }
+
+    function addExpense(){
+      const name=document.getElementById("expenseName").value;
+      const amount=parseInt(document.getElementById("expenseAmount").value);
+      if(name && amount){
+        expenses.push({name,amount});
+        walletBalance -= amount;
+        saveData();
+        renderExpenses();
+        document.getElementById("expenseName").value="";
+        document.getElementById("expenseAmount").value="";
+      }
+    }
+
+    function renderExpenses(){
+      const list=document.getElementById("expenseList");
+      list.innerHTML="";
+      let total=0;
+      expenses.forEach((e,i)=>{
+        total+=e.amount;
+        let div=document.createElement("div");
+        div.className="card";
+        div.innerHTML=`${e.name} - ₹${e.amount} <button onclick="deleteExpense(${i})">❌</button>`;
+        list.appendChild(div);
+      });
+      document.getElementById("expenseTotal").innerText=total;
+      document.getElementById("totalExpenses").innerText=total;
+      document.getElementById("walletBalance").innerText=walletBalance;
+      generateSavingsTips(total);
+    }
+
+    function deleteExpense(i){
+      walletBalance += expenses[i].amount;
+      expenses.splice(i,1);
+      saveData();
+      renderExpenses();
+    }
+
+    function splitBill(){
+      const bill=parseInt(document.getElementById("billAmount").value);
+      const people=parseInt(document.getElementById("numPeople").value);
+      if(bill && people>0){
+        const share=(bill/people).toFixed(2);
+        document.getElementById("splitResult").innerHTML=`Each person pays: ₹${share}`;
+      }
+    }
+
+    function generateSavingsTips(total){
+      const tips=document.getElementById("savingsTips");
+      tips.innerHTML="";
+      let suggestions=[
+        `💡 Save ₹50/day = ₹1500/month`,
+        `💡 Cut outings by 1/week = Save ~₹800/month`,
+        `💡 Current monthly expenses: ₹${total}. Try reducing by 10% = Save ₹${(total*0.1).toFixed(0)}`,
+      ];
+      suggestions.forEach(t=>{
+        let div=document.createElement("div");
+        div.className="card";
+        div.innerText=t;
+        tips.appendChild(div);
+      });
+    }
+
+    function updateDashboard(){
+      document.getElementById("walletBalance").innerText=walletBalance;
+      document.getElementById("totalExpenses").innerText=expenses.reduce((a,b)=>a+b.amount,0);
+    }
+
+    function saveData(){
+      localStorage.setItem("expenses",JSON.stringify(expenses));
+      localStorage.setItem("walletBalance",walletBalance);
+    }
+
+    // Initial render
+    renderExpenses();
+    updateDashboard();
+  </script>
+</body>
+</html>
